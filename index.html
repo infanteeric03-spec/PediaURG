@@ -861,6 +861,11 @@
     .search-item .si-tag{ font-size:9px; padding:2px 6px; letter-spacing:.02em; }
   }
   .search-item .si-tag{ font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--violet); background:var(--violet-dim); border-radius:999px; padding:3px 9px; flex-shrink:0; }
+  .variant-wrap{ display:block; margin:6px 0 4px; min-width:0; }
+  .variant-lbl{ display:block; margin-bottom:3px; }
+  .drug-card > div:first-child{ min-width:0; }
+  .variant-lbl{ font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+  .variant-select{ width:100%; min-width:0; box-sizing:border-box; text-overflow:ellipsis; font:inherit; font-size:13px; font-weight:600; color:var(--text); background:var(--panel); border:1.5px solid var(--violet); border-radius:9px; padding:7px 10px; cursor:pointer; }
   .side-rail{ display:contents; }
   #railDisclaimers{ display:none; }
 
@@ -1993,6 +1998,26 @@ function bindDisclaimerToggles(){
   });
 }
 
+
+/* ---- Fármacos con varias indicaciones: una sola entrada, con desplegable de indicación ---- */
+function drugSiblings(idxStr){
+  const d = DRUGS[Number(idxStr)];
+  return DRUGS.map((x,i)=>i).filter(i => DRUGS[i].cat === d.cat && DRUGS[i].name === d.name).map(String);
+}
+function indicLabels(sibs){
+  const shorts = sibs.map(i => DRUGS[Number(i)].indic.split(" — ")[0]);
+  return sibs.map((i,k) => shorts.filter(x => x === shorts[k]).length > 1 ? DRUGS[Number(i)].indic : shorts[k]);
+}
+function groupDrugItems(items){
+  const out = [], seen = new Map();
+  items.forEach(it=>{
+    const k = it.d.cat + "|" + it.d.name;
+    if(seen.has(k)) seen.get(k).variants.push(it);
+    else { const g = {...it, variants:[it]}; seen.set(k, g); out.push(g); }
+  });
+  return out;
+}
+
 function renderChecklist(filterText){
   const container = document.getElementById("checkListContainer");
   container.innerHTML = "";
@@ -2010,7 +2035,8 @@ function renderChecklist(filterText){
       .filter(({items}) => items.length > 0)
       .map(entry => ({
         ...entry,
-        selCount: entry.items.filter(({idx}) => selection.farmaco.has(String(idx))).length
+        items: groupDrugItems(entry.items),
+        selCount: groupDrugItems(entry.items).filter(g => drugSiblings(g.idx).some(i => selection.farmaco.has(i))).length
       }));
 
     // Estado por defecto: expandido si tiene selección, colapsado si no —
@@ -2072,7 +2098,9 @@ function renderChecklist(filterText){
         const list = document.createElement("div");
         list.className = "check-list";
         items.forEach(({d, idx})=>{
-          list.appendChild(buildCheckRow("farmaco", String(idx), d.name, d.indic, selection.farmaco.has(String(idx))));
+          const sibs = drugSiblings(idx);
+          const sub = sibs.length > 1 ? `${sibs.length} indicaciones: ${indicLabels(sibs).join(" · ")}` : d.indic;
+          list.appendChild(buildCheckRow("farmaco", String(idx), d.name, sub, sibs.some(i => selection.farmaco.has(i))));
         });
         groupWrap.appendChild(list);
       }
@@ -2135,7 +2163,10 @@ function buildCheckRow(cat, id, name, sub, checked){
   // Clic en el recuadro (o su zona de pulsación): marcar / desmarcar
   box.addEventListener("change", ()=>{
     if(box.checked){ selection[cat].add(id); row.classList.add("checked"); }
-    else{ selection[cat].delete(id); row.classList.remove("checked"); }
+    else{
+      if(cat === "farmaco") drugSiblings(id).forEach(i => selection.farmaco.delete(i)); else selection[cat].delete(id);
+      row.classList.remove("checked");
+    }
     updateFooter();
   });
   zone.addEventListener("click", (e)=>{
@@ -2152,7 +2183,7 @@ function buildCheckRow(cat, id, name, sub, checked){
 
 // Acceso directo desde el listado: añade el elemento a la selección y muestra los resultados.
 function openItemDirectly(cat, id, centerIt){
-  selection[cat].add(id);
+  if(!(cat === "farmaco" && drugSiblings(id).some(i => selection.farmaco.has(i)))) selection[cat].add(id);
   activeCategory = cat;
   updateFooter();
   goToResults();
@@ -2490,7 +2521,9 @@ function renderResults(){
               <span class="drug-name">${drug.name}</span>
             </label>
             ${drug.brand ? `<div class="drug-brand">${drug.brand}</div>` : ""}
-            <div class="drug-indic">${drug.indic}</div>
+            ${(()=>{ const sibs = drugSiblings(idxStr); if(sibs.length < 2) return `<div class="drug-indic">${drug.indic}</div>`;
+              const labs = indicLabels(sibs);
+              return `<label class="variant-wrap"><span class="variant-lbl">Indicación</span><select class="variant-select" data-from="${idxStr}">${sibs.map((i,k)=>`<option value="${i}"${i===idxStr?" selected":""}>${labs[k]}</option>`).join("")}</select></label>`; })()}
             <span class="flag" id="doseFlag-${idxStr}" style="${r.capped ? '' : 'display:none;'}">DOSIS MÁXIMA ALCANZADA</span>
           </div>
           <div class="dose-block">
@@ -2508,6 +2541,14 @@ function renderResults(){
           ${warningHtml}
           ${repeatHtml}
         `;
+        card.querySelectorAll(".variant-select").forEach(sel=>{
+          sel.addEventListener("change", ()=>{
+            selection.farmaco.delete(sel.dataset.from);
+            selection.farmaco.add(sel.value);
+            updateFooter();
+            renderResults();
+          });
+        });
         container.appendChild(card);
       });
     });
@@ -2835,7 +2876,16 @@ function searchDoseText(it){
 }
 function buildSearchIndex(){
   const items = [];
-  DRUGS.forEach((d, i)=> items.push({cat:"farmaco", id:String(i), title:d.name, sub:d.indic, extra:(d.brand||"") + " " + (d.note||""), tag:"Fármaco", oral:d.cat==="oral"}));
+  const doneGroups = new Set();
+  DRUGS.forEach((d, i)=>{
+    const key = d.cat + "|" + d.name;
+    if(doneGroups.has(key)) return;
+    doneGroups.add(key);
+    const sibs = drugSiblings(i);
+    const sub = sibs.length > 1 ? `${sibs.length} indicaciones: ${indicLabels(sibs).join(" · ")}` : d.indic;
+    const extra = sibs.map(k => DRUGS[Number(k)].indic + " " + (DRUGS[Number(k)].brand||"") + " " + (DRUGS[Number(k)].note||"")).join(" ");
+    items.push({cat:"farmaco", id:String(i), sibs, title:d.name, sub, extra, tag:"Fármaco", oral:d.cat==="oral"});
+  });
   MANEUVERS.forEach(m=> items.push({cat:"maniobras", id:m.id, title:m.label, sub:m.sub, extra:"", tag:"Maniobra"}));
   INFUSIONS.forEach(inf=> items.push({cat:"perfusion", id:inf.id, title:inf.name, sub:inf.route + " · " + inf.range, extra:"", tag:"Perfusión"}));
   PATHOLOGIES.forEach(p=> items.push({cat:"patologia", id:p.id, title:p.name, sub:(p.definition||"").replace(/<[^>]+>/g,"").slice(0,110), extra:"", tag:"Patología"}));
@@ -2861,6 +2911,11 @@ function initGlobalSearch(){
       .filter(it => terms.every(t => it.nAll.includes(t)))
       .sort((a,b)=> (b.nTitle.startsWith(terms[0]) - a.nTitle.startsWith(terms[0])) || a.nTitle.localeCompare(b.nTitle) || ((b.oral?1:0) - (a.oral?1:0)))
       .slice(0, 40);
+    shown = shown.map(it=>{
+      if(!it.sibs || it.sibs.length < 2) return it;
+      const hit = it.sibs.find(k => terms.every(t => normText(DRUGS[Number(k)].indic).includes(t)));
+      return hit ? {...it, id:hit} : it;
+    });
     active = 0;
     if(!shown.length){ resultsEl.innerHTML = `<div class="search-hint">Sin resultados.</div>`; return; }
     resultsEl.innerHTML = shown.map((it,i)=>`<button type="button" class="search-item${i===0?" active":""}" data-i="${i}">
