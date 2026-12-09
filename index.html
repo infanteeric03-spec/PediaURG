@@ -736,6 +736,25 @@
   .disclaimer-more p:first-child{ margin-top:8px; }
   .disclaimer.expanded .disclaimer-more{ max-height:260px; opacity:1; }
 
+
+  /* Ordenador y tablet horizontal: peso y cinta de reanimación fijos a la izquierda,
+     el resto de elementos (categorías, listados, resultados) a la derecha */
+  @media (min-width:800px){
+    main{ display:grid; grid-template-columns:clamp(260px,28vw,330px) minmax(0,1fr); column-gap:22px; row-gap:0; align-content:start; }
+    main > *{ grid-column:2; min-width:0; }
+    main > .weight-section{
+      grid-column:1; grid-row:1 / span 40; align-self:start;
+      position:sticky; top:14px; margin-bottom:0;
+    }
+    .weight-section .section-head{ flex-direction:column; align-items:flex-start; gap:4px; }
+    .weight-section .weight-panel{ grid-template-columns:minmax(0,1fr); gap:18px; padding:20px 18px 16px; }
+    .weight-section .weight-panel > *, .weight-section .weight-input-wrap > *{ min-width:0; max-width:100%; box-sizing:border-box; }
+    .weight-section .weight-num{ min-width:0; width:min(150px, 40%); }
+    .weight-section .tape-track{ height:56px; }
+    .weight-section .tick .kg-label{ display:none; }
+    .weight-section .tick:nth-child(3n+1) .kg-label{ display:block; font-size:8.5px; left:1px; }
+    .theme-toggle-row{ margin:0 0 8px 0; }
+  }
   ::-webkit-scrollbar{ width:8px; }
   ::-webkit-scrollbar-thumb{ background:var(--line); border-radius:4px; }
 </style>
@@ -771,7 +790,7 @@
   </div>
 
   <!-- WEIGHT PANEL -->
-  <section>
+  <section class="weight-section">
     <div class="section-head">
       <div class="section-title"><span class="num">01</span>Peso del paciente</div>
       <div class="section-note">Introduce el peso para recalcular todas las dosis, vías y equipamiento</div>
