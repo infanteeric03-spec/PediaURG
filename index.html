@@ -2156,8 +2156,7 @@ function openItemDirectly(cat, id, centerIt){
   activeCategory = cat;
   updateFooter();
   goToResults();
-  if(centerIt){ centerResult(); return; }
-  window.scrollTo({top:0, behavior:"smooth"});
+  centerResult();
 }
 
 // Centra en pantalla la tarjeta del elemento abierto (si es más alta que la
@@ -2939,11 +2938,11 @@ document.getElementById("stepDown").addEventListener("click", ()=>{
 document.querySelectorAll(".option-btn").forEach(btn=>{
   btn.addEventListener("click", ()=> btn.dataset.cat === "tep" ? goToTep() : goToChecklist(btn.dataset.cat));
 });
-document.getElementById("backToPicker").addEventListener("click", goToPicker);
-document.getElementById("backFromTep").addEventListener("click", goToPicker);
-document.getElementById("acceptBtn").addEventListener("click", goToResults);
+document.getElementById("backToPicker").addEventListener("click", ()=> goToPicker());
+document.getElementById("backFromTep").addEventListener("click", ()=> goToPicker());
+document.getElementById("acceptBtn").addEventListener("click", ()=> goToResults());
 document.getElementById("modifySelection").addEventListener("click", ()=> goToChecklist(activeCategory));
-document.getElementById("goHomeBtn").addEventListener("click", goToPicker);
+document.getElementById("goHomeBtn").addEventListener("click", ()=> goToPicker());
 document.getElementById("clearAllBtn").addEventListener("click", (e)=>{
   const btn = e.currentTarget;
   const total = selection.farmaco.size + selection.maniobras.size + selection.perfusion.size + selection.patologia.size;
@@ -2982,6 +2981,36 @@ document.getElementById("railDisclaimers").innerHTML = disclaimerHTML();
 bindDisclaimerToggles();
 initGlobalSearch();
 alignPickerCard();
+
+/* ---- Historial: el botón "atrás" del móvil sube un nivel (resultados → lista → inicio) ---- */
+let navPopping = false;
+const _navPick = goToPicker, _navChk = goToChecklist, _navRes = goToResults, _navTep = goToTep;
+function navDepth(){ return (history.state && history.state.n) || 0; }
+function navPush(prevStage, prevCat){
+  if(navPopping) return;
+  const st = {n:navDepth()+1, s:stage, cat:activeCategory};
+  if(prevStage === stage && prevCat === activeCategory) history.replaceState({n:navDepth(), s:stage, cat:activeCategory}, "");
+  else history.pushState(st, "");
+}
+goToChecklist = function(cat){ const ps=stage, pc=activeCategory; _navChk(cat); navPush(ps, pc); };
+goToResults = function(){ const ps=stage, pc=activeCategory; _navRes(); navPush(ps, pc); };
+goToTep = function(){ const ps=stage, pc=activeCategory; _navTep(); navPush(ps, pc); };
+goToPicker = function(){
+  if(!navPopping && navDepth() > 0){ history.go(-navDepth()); return; }
+  _navPick();
+};
+window.addEventListener("popstate", (e)=>{
+  const st = e.state || {n:0, s:"picker"};
+  navPopping = true;
+  try{
+    if(st.s === "checklist") _navChk(st.cat);
+    else if(st.s === "results") _navRes();
+    else if(st.s === "tep") _navTep();
+    else _navPick();
+  } finally { navPopping = false; }
+  window.scrollTo({top:0});
+});
+history.replaceState({n:0, s:"picker"}, "");
 goToPicker();
 
 /* ============================================================
