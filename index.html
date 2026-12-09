@@ -847,6 +847,7 @@
   .search-item .si-main{ flex:1; min-width:0; }
   .search-item .si-title{ font-weight:700; font-size:14px; }
   .search-item .si-sub{ font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .search-item .si-dose{ display:block; font-size:12.5px; font-weight:700; color:var(--violet); margin-top:2px; white-space:normal; }
   .search-item .si-tag{ font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--violet); background:var(--violet-dim); border-radius:999px; padding:3px 9px; flex-shrink:0; }
   .side-rail{ display:contents; }
   #railDisclaimers{ display:none; }
@@ -2785,6 +2786,23 @@ function goToTep(){
    BUSCADOR GLOBAL (lupa)
    ============================================================ */
 function normText(t){ return (t || "").toString().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+function searchDoseText(it){
+  if(it.cat !== "farmaco") return "";
+  const d = DRUGS[Number(it.id)];
+  const w = currentWeight();
+  const suf = unitSuffix(d.unit);
+  const base = computeDrug(d, w, doseOverrides[it.id]);
+  if(base.blocked) return `No indicado por debajo de ${d.minWeightKg} kg`;
+  let txt = `${fmt(base.mg)} ${suf}` + (base.capped ? " (máx.)" : "");
+  if(d.concOptions){
+    const parts = d.concOptions.map(o=>{ const r = computeDrug(d, w, doseOverrides[it.id], o.conc); return `${fmt(r.ml)} ml (${o.label.split(" · ")[0]})`; });
+    txt += " → " + parts.join(" / ");
+  } else if(base.ml !== null && base.ml !== undefined){
+    txt += ` → ${fmt(base.ml)} ml`;
+  }
+  const pres = d.brand ? ` · ${d.brand}` : "";
+  return `${fmt(w)} kg: ${txt}${pres}`;
+}
 function buildSearchIndex(){
   const items = [];
   DRUGS.forEach((d, i)=> items.push({cat:"farmaco", id:String(i), title:d.name, sub:d.indic, extra:(d.brand||"") + " " + (d.note||""), tag:"Fármaco"}));
@@ -2816,7 +2834,7 @@ function initGlobalSearch(){
     active = 0;
     if(!shown.length){ resultsEl.innerHTML = `<div class="search-hint">Sin resultados.</div>`; return; }
     resultsEl.innerHTML = shown.map((it,i)=>`<button type="button" class="search-item${i===0?" active":""}" data-i="${i}">
-        <span class="si-main"><span class="si-title">${it.title}</span><br><span class="si-sub">${it.sub}</span></span>
+        <span class="si-main"><span class="si-title">${it.title}</span><br><span class="si-sub">${it.sub}</span>${it.cat==="farmaco" ? `<br><span class="si-dose">${searchDoseText(it)}</span>` : ""}</span>
         <span class="si-tag">${it.tag}</span></button>`).join("");
   }
   function setActive(n){
