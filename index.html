@@ -2151,12 +2151,28 @@ function buildCheckRow(cat, id, name, sub, checked){
 }
 
 // Acceso directo desde el listado: añade el elemento a la selección y muestra los resultados.
-function openItemDirectly(cat, id){
+function openItemDirectly(cat, id, centerIt){
   selection[cat].add(id);
   activeCategory = cat;
   updateFooter();
   goToResults();
+  if(centerIt){ centerResult(); return; }
   window.scrollTo({top:0, behavior:"smooth"});
+}
+
+// Centra en pantalla la tarjeta del elemento abierto (si es más alta que la
+// ventana, alinea su inicio con un pequeño margen superior).
+function centerResult(){
+  const el = document.querySelector("#resultsContainer > .drug-card, #resultsContainer > .path-card, #resultsContainer > :last-child");
+  if(!el){ window.scrollTo({top:0}); return; }
+  requestAnimationFrame(()=>{
+    const r = el.getBoundingClientRect();
+    const vh = window.innerHeight;
+    const top = r.height >= vh - 40
+      ? window.scrollY + r.top - 12
+      : window.scrollY + r.top - (vh - r.height) / 2;
+    window.scrollTo({top: Math.max(0, top), behavior:"smooth"});
+  });
 }
 
 // Devuelve el nombre a mostrar en la etiqueta para un elemento seleccionado.
@@ -2861,7 +2877,7 @@ function initGlobalSearch(){
   function choose(it){
     close();
     if(it.cat === "tep"){ goToTep(); window.scrollTo({top:0, behavior:"smooth"}); }
-    else openItemDirectly(it.cat, it.id);
+    else openItemDirectly(it.cat, it.id, true);
   }
 
   document.getElementById("searchBtn").addEventListener("click", open);
