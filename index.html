@@ -600,6 +600,9 @@
   .dose-block .val{ font-size:22px; font-weight:600; }
   .dose-block .val.warn{ color:var(--red); }
   .dose-block .val.ok{ color:var(--green); }
+  .conc-options{ display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .conc-chip{ border:1px solid var(--line); background:var(--panel); color:var(--text); border-radius:999px; padding:5px 11px; font-size:11.5px; font-weight:600; cursor:pointer; font-family:inherit; }
+  .conc-chip.active{ border-color:var(--violet); background:var(--violet-dim); color:var(--violet); }
   .dose-basis{ font-size:11px; color:var(--muted); margin-top:3px; }
   .dose-max{ font-size:11px; color:var(--orange); margin-top:2px; font-weight:600; }
   .dose-range-basis{ margin-top:6px; }
@@ -1187,10 +1190,11 @@ const DRUGS = [
     note:"Pauta habitual: 15 mg/kg cada 6 h, o 10 mg/kg cada 4 h. Concentración habitual en España 100 mg/ml (verificar el envase). Si hay vómitos, valorar la vía rectal o IV.",
     repeat:[{label:"Dosis repetida", doseKg:15, unit:"mg", conc:100, max:1000, timing:"cada 6 h (o 10 mg/kg cada 4 h)"}],
     repeatFootnote:"Dosis máx. diaria 60 mg/kg."},
-  {cat:"oral", name:"Ibuprofeno", indic:"Analgesia / antipirético / antiinflamatorio — VÍA ORAL", brand:"Ibuprofeno suspensión oral 20 mg/ml", dose:10, unit:"mg", conc:20, max:400,
+  {cat:"oral", name:"Ibuprofeno", indic:"Analgesia / antipirético / antiinflamatorio — VÍA ORAL", brand:"Ibuprofeno suspensión oral (2% = 20 mg/ml · 4% = 40 mg/ml)", dose:10, unit:"mg", conc:20, max:400,
+    concOptions:[{label:"2% · 20 mg/ml", conc:20},{label:"4% · 40 mg/ml", conc:40}],
     rangeMin:5, rangeMax:10, rangeStep:0.5,
     warning:"Solo ≥ 3 meses y ≥ 5 kg. Máx. 30–40 mg/kg/día en 3–4 tomas (sin superar 2.400 mg/día; las fichas técnicas indican 20–30 mg/kg/día). Evitar si deshidratación, vómitos/diarrea intensos, insuficiencia renal, úlcera/hemorragia digestiva, varicela o asma sensible a AINE.",
-    note:"Pauta habitual: 5–10 mg/kg cada 6–8 h (intervalo mínimo 4 h). Con la presentación de 40 mg/ml, la mitad del volumen. Administrar con alimento si es posible.",
+    note:"Pauta habitual: 5–10 mg/kg cada 6–8 h (intervalo mínimo 4 h). Elige abajo la concentración de la suspensión (2% o 4%): el volumen se recalcula. Administrar con alimento si es posible.",
     repeat:[{label:"Dosis repetida", doseKg:10, unit:"mg", conc:20, max:400, timing:"cada 6–8 h"}],
     repeatFootnote:"Dosis máx. diaria 30–40 mg/kg."},
   {cat:"oral", name:"Metamizol", indic:"Analgesia / antipirético — VÍA ORAL", brand:"Metamizol magnésico gotas orales 500 mg/ml", dose:10, unit:"mg", conc:500, max:875,
@@ -1648,13 +1652,19 @@ function fmt(n, decimals){
 // Guarda los mg/kg elegidos manualmente (solo fármacos con rango de dosis),
 // mientras dura la sesión. Clave: índice del fármaco en DRUGS.
 const doseOverrides = {};
+const concChoice = {};   // fármacos con varias concentraciones: id -> mg/ml elegido
+function chosenConc(drug, idxStr){
+  if(!drug.concOptions) return undefined;
+  const c = concChoice[idxStr];
+  return (c !== undefined) ? c : drug.concOptions[0].conc;
+}
 
 // Guarda la selección interactiva de las tablas de puntuación clínica (p.ej.
 // Pulmonary Score), mientras dura la sesión. Clave: id de la patología ->
 // { [grupo de criterio]: puntuación seleccionada (número) }.
 const pathologyScoreState = {};
 
-function computeDrug(drug, w, doseOverride){
+function computeDrug(drug, w, doseOverride, concOverride){
   if(drug.minWeightKg !== undefined && w < drug.minWeightKg){
     return {mg: null, ml: null, capped:false, blocked:true};
   }
@@ -1670,15 +1680,15 @@ function computeDrug(drug, w, doseOverride){
   let capped = false;
   if(drug.min !== undefined && raw < drug.min){ raw = drug.min; }
   if(drug.max !== null && drug.max !== undefined && raw > drug.max){ raw = drug.max; capped = true; }
-  const conc = drug.concByWeight ? drug.concByWeight(w) : drug.conc;
+  const conc = (concOverride !== undefined) ? concOverride : (drug.concByWeight ? drug.concByWeight(w) : drug.conc);
   const ml = conc ? raw / conc : null;
   return {mg: raw, ml, capped};
 }
 
 // Calcula una entrada de dosis sucesiva (2ª/3ª dosis, repeticiones) recalculada al peso actual.
-function computeRepeatEntry(entry, w){
+function computeRepeatEntry(entry, w, concOverride){
   const suf = unitSuffix(entry.unit);
-  const conc = entry.concByWeight ? entry.concByWeight(w) : entry.conc;
+  const conc = (concOverride !== undefined) ? concOverride : (entry.concByWeight ? entry.concByWeight(w) : entry.conc);
   const capAt = (v)=> (entry.max !== undefined && entry.max !== null && v > entry.max) ? entry.max : v;
   if(entry.minDoseKg !== undefined){
     const lo = capAt(entry.minDoseKg * w);
@@ -2316,13 +2326,14 @@ function renderResults(){
         const idxStr = String(idx);
         const override = doseOverrides[idxStr];
         const currentDoseKg = (override !== undefined) ? override : drug.dose;
-        const r = computeDrug(drug, w, override);
+        const concSel = chosenConc(drug, idxStr);
+        const r = computeDrug(drug, w, override, concSel);
         const suf = unitSuffix(drug.unit);
 
         let repeatHtml = "";
         if(drug.repeat && drug.repeat.length){
           const rows = drug.repeat.map(entry=>{
-            const val = computeRepeatEntry(entry, w);
+            const val = computeRepeatEntry(entry, w, concSel);
             const timing = entry.timing ? `<span class="rtiming">${entry.timing}</span>` : "";
             const basis = repeatBasisText(entry);
             const maxText = repeatMaxText(entry);
@@ -2363,6 +2374,7 @@ function renderResults(){
           <div class="dose-block">
             <div class="lbl">Volumen</div>
             <div class="val ok mono" id="doseMl-${idxStr}">${r.ml !== null ? fmt(r.ml)+' ml' : '—'}</div>
+            ${drug.concOptions ? `<div class="conc-options" role="group" aria-label="Concentración">${drug.concOptions.map(o=>`<button type="button" class="conc-chip${o.conc===concSel?' active':''}" data-idx="${idxStr}" data-conc="${o.conc}">${o.label}</button>`).join("")}</div>` : ""}
           </div>
           <div class="drug-note">${drug.note}</div>
           ${warningHtml}
@@ -2462,6 +2474,13 @@ function renderResults(){
     });
   });
 
+  container.querySelectorAll(".conc-chip").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      concChoice[btn.dataset.idx] = parseFloat(btn.dataset.conc);
+      renderResults();
+    });
+  });
+
   container.querySelectorAll(".dose-range-slider").forEach(slider=>{
     slider.addEventListener("input", ()=>{
       const idxStr = slider.dataset.idx;
@@ -2510,7 +2529,7 @@ function updateDoseCardUI(idxStr){
   const drug = DRUGS[Number(idxStr)];
   const w = currentWeight();
   const override = doseOverrides[idxStr];
-  const r = computeDrug(drug, w, override);
+  const r = computeDrug(drug, w, override, chosenConc(drug, idxStr));
   const suf = unitSuffix(drug.unit);
 
   const valEl = document.getElementById(`doseVal-${idxStr}`);
