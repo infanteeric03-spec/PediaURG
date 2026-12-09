@@ -1051,7 +1051,7 @@ const DRUGS = [
     note:"0,5 mg por dosis, hasta 3 dosis."},
   {cat:"otros", name:"Ácido tranexámico", indic:"Antifibrinolítico", dose:15, unit:"mg", conc:null, max:1000,
     note:"Vía IV."},
-  {cat:"otros", name:"Paracetamol", indic:"Analgesia / antipirético", brand:"Paracetamol 1 g/100 ml", dose:15, unit:"mg", conc:10, max:null,
+  {cat:"otros", name:"Paracetamol", indic:"Analgesia / antipirético — VÍA IV", brand:"Paracetamol 1 g/100 ml", dose:15, unit:"mg", conc:10, max:null,
     warning:"Máx. diario 60 mg/kg. No exceder 4 g/día — riesgo hepatotóxico ≥ 3 g/día.",
     note:"Concentración 10 mg/ml."},
   {cat:"otros", name:"Carbón activado", indic:"Descontaminación digestiva", brand:"Carbón activado 50 g/400 ml", dose:1.5, unit:"g", conc:0.125, max:25,
@@ -1084,6 +1084,25 @@ const DRUGS = [
   {cat:"in", name:"Naloxona intranasal", indic:"Antídoto de fentanilo — opiáceos", dose:0.15, unit:"mg", conc:0.4, max:2,
     rangeMin:0.1, rangeMax:0.2, rangeStep:0.01,
     note:"Rango real 0,1–0,2 mg/kg. Concentración 0,4 mg/ml, sin diluir. Inicio 8–13 min, duración 30–120 min."},
+  // --- Fármacos orales de uso frecuente en Urgencias ---
+  {cat:"oral", name:"Paracetamol", indic:"Analgesia / antipirético — VÍA ORAL", brand:"Paracetamol solución oral 100 mg/ml", dose:15, unit:"mg", conc:100, max:1000,
+    rangeMin:10, rangeMax:15, rangeStep:0.5,
+    warning:"Máx. 60 mg/kg/día (sin superar 3–4 g/día) repartidos en 4–6 tomas. Intervalo mínimo 4 h. Riesgo de hepatotoxicidad por sobredosis: comprobar la concentración del envase y usar siempre la jeringa dosificadora.",
+    note:"Pauta habitual: 15 mg/kg cada 6 h, o 10 mg/kg cada 4 h. Concentración habitual en España 100 mg/ml (verificar el envase). Si hay vómitos, valorar la vía rectal o IV.",
+    repeat:[{label:"Dosis repetida", doseKg:15, unit:"mg", conc:100, max:1000, timing:"cada 6 h (o 10 mg/kg cada 4 h)"}],
+    repeatFootnote:"Dosis máx. diaria 60 mg/kg."},
+  {cat:"oral", name:"Ibuprofeno", indic:"Analgesia / antipirético / antiinflamatorio — VÍA ORAL", brand:"Ibuprofeno suspensión oral 20 mg/ml", dose:10, unit:"mg", conc:20, max:400,
+    rangeMin:5, rangeMax:10, rangeStep:0.5,
+    warning:"Solo ≥ 3 meses y ≥ 5 kg. Máx. 30–40 mg/kg/día en 3–4 tomas (sin superar 2.400 mg/día; las fichas técnicas indican 20–30 mg/kg/día). Evitar si deshidratación, vómitos/diarrea intensos, insuficiencia renal, úlcera/hemorragia digestiva, varicela o asma sensible a AINE.",
+    note:"Pauta habitual: 5–10 mg/kg cada 6–8 h (intervalo mínimo 4 h). Con la presentación de 40 mg/ml, la mitad del volumen. Administrar con alimento si es posible.",
+    repeat:[{label:"Dosis repetida", doseKg:10, unit:"mg", conc:20, max:400, timing:"cada 6–8 h"}],
+    repeatFootnote:"Dosis máx. diaria 30–40 mg/kg."},
+  {cat:"oral", name:"Metamizol", indic:"Analgesia / antipirético — VÍA ORAL", brand:"Metamizol magnésico gotas orales 500 mg/ml", dose:10, unit:"mg", conc:500, max:875,
+    rangeMin:8, rangeMax:16, rangeStep:0.5,
+    warning:"No usar en < 3 meses ni < 5 kg. Riesgo de agranulocitosis, reacciones de hipersensibilidad e hipotensión (sobre todo con administración rápida IV). Contraindicado en porfiria, déficit de G6PD y antecedente de reacción a pirazolonas.",
+    note:"Dosis única de 8–16 mg/kg (en fiebre, 10 mg/kg suele bastar), cada 6–8 h, máx. 4 tomas/día. Gotas 500 mg/ml (1 gota ≈ 25 mg). Efecto a los 30–60 min.",
+    repeat:[{label:"Dosis repetida", doseKg:10, unit:"mg", conc:500, max:875, timing:"cada 6–8 h (máx. 4 tomas/día)"}],
+    repeatFootnote:"Dosis única 8–16 mg/kg; máx. 4 tomas al día."},
 ];
 
 const CATS = [
@@ -1093,6 +1112,7 @@ const CATS = [
   {id:"rev",   label:"Reversión / Antídotos"},
   {id:"otros", label:"Alergia / Respiratorio / Otros"},
   {id:"in",    label:"Vía intranasal"},
+  {id:"oral",  label:"Fármacos orales (uso frecuente)"},
 ];
 
 // Infusion formulas (per the "Perfusiones" section)
