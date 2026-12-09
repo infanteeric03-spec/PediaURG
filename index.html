@@ -863,6 +863,17 @@
     #railDisclaimers .disclaimer{ margin:0 0 12px; }
     #pickerDisclaimer, #resultsDisclaimer, #checkListContainer > .disclaimer{ display:none; }
   }
+
+  /* Tarjeta "¿Qué necesitas consultar?" alineada por abajo con la tarjeta de peso */
+  @media (min-width:800px){
+    #pickerSection .picker-card{ display:flex; flex-direction:column; justify-content:center; box-sizing:border-box; }
+    #pickerSection .option-btns{ flex:1; grid-template-rows:1fr 1fr; align-content:stretch; }
+    #pickerSection .option-btn{ justify-content:center; gap:8px; }
+    #pickerSection .option-btn .icon{ font-size:30px; }
+    #pickerSection .option-btn .lbl{ font-size:16px; }
+    #pickerSection .option-btn .desc{ font-size:12px; }
+    #pickerSection .picker-prompt{ margin-bottom:16px; }
+  }
   ::-webkit-scrollbar{ width:8px; }
   ::-webkit-scrollbar-thumb{ background:var(--line); border-radius:4px; }
 </style>
@@ -1916,6 +1927,7 @@ function showSection(id){
   });
   document.getElementById("checklistFooter").classList.toggle("hidden", id !== "checklistSection");
   document.getElementById("modifyFooter").classList.toggle("hidden", id !== "resultsSection");
+  if(id === "pickerSection") alignPickerCard();
 }
 
 function goToPicker(){
@@ -2845,6 +2857,19 @@ function initGlobalSearch(){
   });
 }
 
+
+function alignPickerCard(){
+  const card = document.querySelector("#pickerSection .picker-card");
+  const wt = document.querySelector(".weight-section");
+  if(!card || !wt) return;
+  card.style.minHeight = "";
+  if(!window.matchMedia("(min-width:800px)").matches || card.offsetParent === null) return;
+  const h = wt.getBoundingClientRect().bottom - card.getBoundingClientRect().top;
+  if(h > 0) card.style.minHeight = Math.round(h) + "px";
+}
+window.addEventListener("resize", alignPickerCard);
+if(window.ResizeObserver) new ResizeObserver(alignPickerCard).observe(document.querySelector(".weight-section"));
+
 /* ---- wiring ---- */
 document.getElementById("weightInput").addEventListener("input", updateAll);
 document.getElementById("weightSlider").addEventListener("input", (e)=>{
@@ -2907,6 +2932,7 @@ document.getElementById("pickerDisclaimer").innerHTML = disclaimerHTML(false);
 document.getElementById("railDisclaimers").innerHTML = disclaimerHTML();
 bindDisclaimerToggles();
 initGlobalSearch();
+alignPickerCard();
 goToPicker();
 
 /* ============================================================
