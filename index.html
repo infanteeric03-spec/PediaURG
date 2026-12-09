@@ -1111,9 +1111,12 @@ const DRUGS = [
     note:"0,5 mg por dosis, hasta 3 dosis."},
   {cat:"otros", name:"Ácido tranexámico", indic:"Antifibrinolítico", dose:15, unit:"mg", conc:null, max:1000,
     note:"Vía IV."},
-  {cat:"otros", name:"Paracetamol", indic:"Analgesia / antipirético — VÍA IV", brand:"Paracetamol 1 g/100 ml", dose:15, unit:"mg", conc:10, max:null,
-    warning:"Máx. diario 60 mg/kg. No exceder 4 g/día — riesgo hepatotóxico ≥ 3 g/día.",
-    note:"Concentración 10 mg/ml."},
+  {cat:"rsi", name:"Paracetamol", indic:"Analgesia / antipirético — VÍA IV", brand:"Paracetamol 1 g/100 ml (10 mg/ml)", dose:15, unit:"mg", conc:10, max:1000,
+    rangeMin:10, rangeMax:15, rangeStep:0.5,
+    warning:"Máx. diario 60 mg/kg y 4 g/día; riesgo hepatotóxico con ≥ 3 g/día. Intervalo mínimo 4–6 h. Administrar en perfusión (no en bolo rápido).",
+    note:"15 mg/kg cada 6 h (o 10 mg/kg cada 4 h). Concentración 10 mg/ml. En > 50 kg: 1 g cada 6 h.",
+    repeat:[{label:"Dosis repetida", doseKg:15, unit:"mg", conc:10, max:1000, timing:"cada 6 h (o 10 mg/kg cada 4 h)"}],
+    repeatFootnote:"Dosis máx. diaria 60 mg/kg (máx. 4 g/día)."},
   {cat:"otros", name:"Carbón activado", indic:"Descontaminación digestiva", brand:"Carbón activado 50 g/400 ml", dose:1.5, unit:"g", conc:0.125, max:25,
     rangeMin:1, rangeMax:2, rangeStep:0.1,
     note:"Rango real 1–2 g/kg, o dosis fija 25–50 g. Vía oral/SNG."},
@@ -1188,6 +1191,22 @@ const DRUGS = [
     note:"40–50 mg/kg/día repartidos cada 12 h (máx. 500 mg/dosis, 1 g/día). Alternativa de elección junto a la penicilina. Confirmar etiología (test antigénico / cultivo) antes de tratar.",
     repeat:[{label:"Dosis repetida", doseKg:25, unit:"mg", conc:50, max:500, timing:"cada 12 h"}],
     repeatFootnote:"Duración: 10 días."},
+  // --- Analgésicos / AINE intravenosos ---
+  {cat:"rsi", name:"Ibuprofeno", indic:"Analgesia / antipirético — VÍA IV", brand:"Ibuprofeno solución para perfusión 4 mg/ml (200 mg/50 ml)", dose:10, unit:"mg", conc:4, max:400,
+    rangeMin:5, rangeMax:10, rangeStep:0.5,
+    warning:"La ficha técnica de la presentación pediátrica lo autoriza en niños > 6 años y ≥ 20 kg (Pediamecum cita ≥ 6 meses). Máx. 20–30 mg/kg/día en 3–4 dosis (Pediamecum: 40 mg/kg/día, máx. 2400 mg/día). Evitar si deshidratación, hipovolemia, insuficiencia renal, sangrado digestivo o varicela. Administrar en perfusión, no en bolo.",
+    note:"5–10 mg/kg por dosis cada 6–8 h (intervalo mínimo 4 h). Concentración 4 mg/ml.",
+    repeat:[{label:"Dosis repetida", doseKg:10, unit:"mg", conc:4, max:400, timing:"cada 6–8 h"}],
+    repeatFootnote:"Dosis máx. diaria 20–30 mg/kg (ficha técnica)."},
+  {cat:"rsi", name:"Dexketoprofeno (Enantyum)", indic:"Analgesia (AINE) — VÍA IV — dosis de adulto", brand:"Enantyum 50 mg/2 ml (25 mg/ml)", dose:0, unit:"mg", conc:25, max:50, fixed:50, minWeightKg:50,
+    warning:"NO autorizado en menores de 18 años: no hay dosis pediátrica establecida (la ficha técnica indica no emplearlo en niños y adolescentes). Solo se muestra la dosis de adulto a partir de 50 kg, bajo criterio médico y fuera de ficha técnica. Máx. 150 mg/día. Contraindicado con hemorragia digestiva, insuficiencia renal moderada–grave, hepática grave o hipersensibilidad a AINE.",
+    note:"Adultos: 50 mg cada 8–12 h (repetible a las 6 h si es necesario; máx. 150 mg/día), en perfusión lenta de 10–30 min. Una ampolla (2 ml) contiene 50 mg."},
+  {cat:"rsi", name:"Metamizol", indic:"Analgesia / antipirético — VÍA IV", brand:"Metamizol magnésico 1 g/2 ml (500 mg/ml)", dose:10, unit:"mg", conc:500, max:875,
+    rangeMin:8, rangeMax:16, rangeStep:0.5,
+    warning:"Inyección IV muy lenta (no más de 1 ml = 500 mg por minuto) por riesgo de hipotensión; mejor diluido en perfusión. No usar en < 3 meses ni < 5 kg, ni con hipotensión o inestabilidad hemodinámica. Riesgo de agranulocitosis; contraindicado si antecedente de reacción a pirazolonas.",
+    note:"8–16 mg/kg por dosis (en fiebre, 10 mg/kg suele bastar), cada 6–8 h, máx. 4 dosis/día. Si usas ampollas de 2 g/5 ml (400 mg/ml), el volumen es mayor: recalcula.",
+    repeat:[{label:"Dosis repetida", doseKg:10, unit:"mg", conc:500, max:875, timing:"cada 6–8 h (máx. 4 dosis/día)"}],
+    repeatFootnote:"Dosis única 8–16 mg/kg; máx. 4 dosis al día."},
 ];
 
 const CATS = [
@@ -1603,6 +1622,9 @@ const doseOverrides = {};
 const pathologyScoreState = {};
 
 function computeDrug(drug, w, doseOverride){
+  if(drug.minWeightKg !== undefined && w < drug.minWeightKg){
+    return {mg: null, ml: null, capped:false, blocked:true};
+  }
   if(drug.fixed !== undefined){
     if(drug.name === "Glucagón"){
       const dose = w < 25 ? 0.5 : 1;
@@ -2279,7 +2301,7 @@ function renderResults(){
           </div>
           <div class="dose-block">
             <div class="lbl">Dosis</div>
-            <div class="val ${r.capped ? 'warn':''} mono" id="doseVal-${idxStr}">${fmt(r.mg)} ${suf}</div>
+            <div class="val ${r.capped ? 'warn':''} mono" id="doseVal-${idxStr}" ${r.blocked ? 'style="font-size:15px;"' : ''}>${r.blocked ? "No calculada: sin dosis pediátrica (&lt; " + drug.minWeightKg + " kg)" : fmt(r.mg) + " " + suf}</div>
             ${doseBasisHtml(drug, idxStr, currentDoseKg)}
             ${maxDoseHtml(drug)}
           </div>
