@@ -294,9 +294,12 @@
   }
   .tape-ticks{ position:absolute; inset:0; display:flex; }
   .tick{
+    cursor:pointer; transition:background .12s;
     flex:1 0 auto; border-right:1px solid var(--line-soft); position:relative;
   }
   .tick:last-child{ border-right:none; }
+  .tick:hover{ background:var(--violet-dim); }
+  .tape-cursor, .tape-fill{ pointer-events:none; }
   .tick .kg-label{
     position:absolute; bottom:3px; left:2px; font-size:9px; color:var(--muted);
     font-family:'IBM Plex Mono',monospace;
@@ -408,6 +411,10 @@
     transition:border-color .15s;
   }
   .check-row:hover{ border-color:var(--navy); }
+  .check-zone{ display:flex; align-items:center; justify-content:center; margin:-10px 0 -10px -8px; padding:10px 8px; align-self:stretch; cursor:pointer; border-radius:8px; }
+  .check-zone:hover{ background:var(--green-dim); }
+  .check-body{ flex:1; min-width:0; align-self:stretch; display:flex; flex-direction:column; justify-content:center; cursor:pointer; }
+  .check-body:focus-visible{ outline:2px solid var(--violet); outline-offset:2px; border-radius:6px; }
   .check-row.checked{ border-color:var(--green); background:var(--green-dim); }
   .check-row input[type=checkbox]{
     width:20px; height:20px; flex-shrink:0; margin-top:2px; accent-color:var(--green); cursor:pointer;
@@ -1787,6 +1794,12 @@ function renderTape(){
     const el = document.createElement("div");
     el.className = "tick";
     el.innerHTML = `<span class="kg-label">${row.w}</span>`;
+    el.title = `Fijar peso en ${row.w} kg`;
+    el.addEventListener("click", ()=>{
+      const inp = document.getElementById("weightInput");
+      inp.value = row.w;
+      inp.dispatchEvent(new Event("input", {bubbles:true}));
+    });
     track.appendChild(el);
   });
 }
@@ -2031,22 +2044,42 @@ function renderChecklist(filterText){
 }
 
 function buildCheckRow(cat, id, name, sub, checked){
-  const row = document.createElement("label");
+  const row = document.createElement("div");
   row.className = "check-row" + (checked ? " checked" : "");
   row.innerHTML = `
-    <input type="checkbox" ${checked ? "checked" : ""}>
-    <div>
+    <span class="check-zone" title="Marcar / desmarcar"><input type="checkbox" ${checked ? "checked" : ""} aria-label="Seleccionar ${name}"></span>
+    <div class="check-body" role="button" tabindex="0" title="Abrir directamente">
       <div class="ci-name">${name}</div>
       <div class="ci-sub">${sub}</div>
     </div>
   `;
   const box = row.querySelector("input");
+  const zone = row.querySelector(".check-zone");
+  // Clic en el recuadro (o su zona de pulsación): marcar / desmarcar
   box.addEventListener("change", ()=>{
     if(box.checked){ selection[cat].add(id); row.classList.add("checked"); }
     else{ selection[cat].delete(id); row.classList.remove("checked"); }
     updateFooter();
   });
+  zone.addEventListener("click", (e)=>{
+    if(e.target !== box){ box.checked = !box.checked; box.dispatchEvent(new Event("change")); }
+  });
+  // Clic en el resto de la fila (desde el nombre a la derecha): abrir directamente
+  const open = ()=> openItemDirectly(cat, id);
+  const body = row.querySelector(".check-body");
+  body.addEventListener("click", open);
+  body.addEventListener("keydown", (e)=>{ if(e.key === "Enter" || e.key === " "){ e.preventDefault(); open(); } });
+  row.addEventListener("click", (e)=>{ if(e.target === row) open(); });
   return row;
+}
+
+// Acceso directo desde el listado: añade el elemento a la selección y muestra los resultados.
+function openItemDirectly(cat, id){
+  selection[cat].add(id);
+  activeCategory = cat;
+  updateFooter();
+  goToResults();
+  window.scrollTo({top:0, behavior:"smooth"});
 }
 
 // Devuelve el nombre a mostrar en la etiqueta para un elemento seleccionado.
