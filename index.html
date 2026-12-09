@@ -2138,7 +2138,7 @@ function renderChecklist(filterText){
     PATHOLOGIES
       .filter(p => !q || (p.name + " " + p.definition).toLowerCase().includes(q))
       .forEach(p=>{
-        list.appendChild(buildCheckRow("patologia", p.id, p.name, p.definition, selection.patologia.has(p.id)));
+        list.appendChild(buildCheckRow("patologia", p.id, p.name, "", selection.patologia.has(p.id)));
       });
     container.appendChild(list);
   }
@@ -2155,7 +2155,7 @@ function buildCheckRow(cat, id, name, sub, checked){
     <span class="check-zone" title="Marcar / desmarcar"><input type="checkbox" ${checked ? "checked" : ""} aria-label="Seleccionar ${name}"></span>
     <div class="check-body" role="button" tabindex="0" title="Abrir directamente">
       <div class="ci-name">${name}</div>
-      <div class="ci-sub">${sub}</div>
+      ${sub ? `<div class="ci-sub">${sub}</div>` : ""}
     </div>
   `;
   const box = row.querySelector("input");
