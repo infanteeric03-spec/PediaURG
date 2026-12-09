@@ -7,7 +7,7 @@
 // Sube el número de versión cada vez que publiques cambios importantes: eso
 // fuerza a los navegadores (Chrome, Samsung Internet, etc.) a descartar la
 // caché antigua en vez de seguir sirviéndola indefinidamente.
-const CACHE_NAME = "husa-dosis-pediatricas-v22";
+const CACHE_NAME = "husa-dosis-pediatricas-v23";
 const APP_SHELL = [
   "./",
   "./index.html",

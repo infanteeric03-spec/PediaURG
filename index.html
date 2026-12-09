@@ -848,6 +848,18 @@
   .search-item .si-title{ font-weight:700; font-size:14px; }
   .search-item .si-sub{ font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .search-item .si-dose{ display:block; font-size:12.5px; font-weight:700; color:var(--violet); margin-top:2px; white-space:normal; }
+  .search-item .si-title{ display:block; }
+  .search-item .si-sub{ display:block; white-space:normal; }
+  @media (max-width:600px){
+    .search-overlay{ padding:12px 10px; }
+    .search-panel{ max-height:calc(100vh - 24px); }
+    .search-item{ align-items:flex-start; padding:9px 8px; gap:6px; }
+    .search-item .si-title{ font-size:14px; }
+    .search-item .si-sub{ font-size:11.5px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; line-height:1.3; }
+    .search-item .si-dose{ font-size:12px; line-height:1.3; }
+    .search-item .si-pres{ display:none; }
+    .search-item .si-tag{ font-size:9px; padding:2px 6px; letter-spacing:.02em; }
+  }
   .search-item .si-tag{ font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--violet); background:var(--violet-dim); border-radius:999px; padding:3px 9px; flex-shrink:0; }
   .side-rail{ display:contents; }
   #railDisclaimers{ display:none; }
@@ -2801,7 +2813,7 @@ function searchDoseText(it){
     txt += ` → ${fmt(base.ml)} ml`;
   }
   const pres = d.brand ? ` · ${d.brand}` : "";
-  return `${fmt(w)} kg: ${txt}${pres}`;
+  return `${fmt(w)} kg: ${txt}<span class="si-pres">${pres}</span>`;
 }
 function buildSearchIndex(){
   const items = [];
@@ -2834,7 +2846,7 @@ function initGlobalSearch(){
     active = 0;
     if(!shown.length){ resultsEl.innerHTML = `<div class="search-hint">Sin resultados.</div>`; return; }
     resultsEl.innerHTML = shown.map((it,i)=>`<button type="button" class="search-item${i===0?" active":""}" data-i="${i}">
-        <span class="si-main"><span class="si-title">${it.title}</span><br><span class="si-sub">${it.sub}</span>${it.cat==="farmaco" ? `<br><span class="si-dose">${searchDoseText(it)}</span>` : ""}</span>
+        <span class="si-main"><span class="si-title">${it.title}</span><span class="si-sub">${it.sub}</span>${it.cat==="farmaco" ? `<span class="si-dose">${searchDoseText(it)}</span>` : ""}</span>
         <span class="si-tag">${it.tag}</span></button>`).join("");
   }
   function setActive(n){
