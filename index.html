@@ -1783,6 +1783,7 @@ tapeVerticalMQ.addEventListener("change", ()=> updateTapeCursor(currentWeight())
 let stage = "picker";           // 'picker' | 'checklist' | 'results'
 let activeCategory = null;      // 'farmaco' | 'maniobras' | 'perfusion' | 'patologia'
 const catOpenState = new Map(); // categorías de fármacos: id -> abierto(true)/cerrado(false) tras acción manual del usuario
+const groupScrollMemory = new Map(); // posición de scroll previa al desplegar cada grupo
 const selection = {
   farmaco: new Set(),
   maniobras: new Set(),
@@ -1907,9 +1908,30 @@ function renderChecklist(filterText){
       header.className = "cat-group-header" + (isExpanded ? " expanded" : "");
       const dot = selCount > 0 ? `<span class="sel-dot" title="${selCount} seleccionado(s)"></span>` : "";
       header.innerHTML = `${dot}<span>${catDef.label}</span><span class="cat-count">${selCount ? selCount + " sel. · " : ""}${items.length}</span><span class="chev">${isExpanded ? "▾" : "▸"}</span>`;
+      header.dataset.cat = catDef.id;
       header.addEventListener("click", ()=>{
+        const startY = window.scrollY;
         catOpenState.set(catDef.id, !isExpanded);
         renderChecklist(filterText);
+        if(!isExpanded){
+          // Al desplegar: recordar la posición y, si el listado queda tapado por el borde
+          // inferior (o la barra fija), desplazar hasta hacerlo visible.
+          groupScrollMemory.set(catDef.id, startY);
+          const h = document.querySelector(`.cat-group-header[data-cat="${catDef.id}"]`);
+          if(h){
+            const wrap = h.parentElement;
+            const limit = window.innerHeight - 96;               // deja libre la barra inferior fija
+            const bottom = wrap.getBoundingClientRect().bottom;
+            if(bottom > limit){
+              const delta = Math.min(bottom - limit + 12, h.getBoundingClientRect().top - 12);
+              if(delta > 0) window.scrollBy({top: delta, behavior: "smooth"});
+            }
+          }
+        } else if(groupScrollMemory.has(catDef.id)){
+          // Al contraer: volver a la posición previa al despliegue
+          window.scrollTo({top: groupScrollMemory.get(catDef.id), behavior: "smooth"});
+          groupScrollMemory.delete(catDef.id);
+        }
       });
       groupWrap.appendChild(header);
 
