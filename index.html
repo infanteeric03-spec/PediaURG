@@ -2436,7 +2436,10 @@ function renderResults(){
       container.appendChild(banner);
     }
 
-    CATS.forEach(catDef=>{
+    // Si un fármaco seleccionado tiene presentación oral e IV (u otra vía), el grupo oral va primero.
+    const oralFirst = allSelectedDrugs.some(({d}) => d.cat === "oral" && allSelectedDrugs.some(o => o.d.cat !== "oral" && o.d.name === d.name));
+    const catOrder = oralFirst ? [...CATS.filter(c=>c.id==="oral"), ...CATS.filter(c=>c.id!=="oral")] : CATS;
+    catOrder.forEach(catDef=>{
       const selectedInCat = DRUGS
         .map((d, idx) => ({d, idx}))
         .filter(({idx}) => selection.farmaco.has(String(idx)))
@@ -2833,7 +2836,7 @@ function searchDoseText(it){
 }
 function buildSearchIndex(){
   const items = [];
-  DRUGS.forEach((d, i)=> items.push({cat:"farmaco", id:String(i), title:d.name, sub:d.indic, extra:(d.brand||"") + " " + (d.note||""), tag:"Fármaco"}));
+  DRUGS.forEach((d, i)=> items.push({cat:"farmaco", id:String(i), title:d.name, sub:d.indic, extra:(d.brand||"") + " " + (d.note||""), tag:"Fármaco", oral:d.cat==="oral"}));
   MANEUVERS.forEach(m=> items.push({cat:"maniobras", id:m.id, title:m.label, sub:m.sub, extra:"", tag:"Maniobra"}));
   INFUSIONS.forEach(inf=> items.push({cat:"perfusion", id:inf.id, title:inf.name, sub:inf.route + " · " + inf.range, extra:"", tag:"Perfusión"}));
   PATHOLOGIES.forEach(p=> items.push({cat:"patologia", id:p.id, title:p.name, sub:(p.definition||"").replace(/<[^>]+>/g,"").slice(0,110), extra:"", tag:"Patología"}));
@@ -2857,7 +2860,7 @@ function initGlobalSearch(){
     }
     shown = index
       .filter(it => terms.every(t => it.nAll.includes(t)))
-      .sort((a,b)=> (b.nTitle.startsWith(terms[0]) - a.nTitle.startsWith(terms[0])) || a.nTitle.localeCompare(b.nTitle))
+      .sort((a,b)=> (b.nTitle.startsWith(terms[0]) - a.nTitle.startsWith(terms[0])) || a.nTitle.localeCompare(b.nTitle) || ((b.oral?1:0) - (a.oral?1:0)))
       .slice(0, 40);
     active = 0;
     if(!shown.length){ resultsEl.innerHTML = `<div class="search-hint">Sin resultados.</div>`; return; }
