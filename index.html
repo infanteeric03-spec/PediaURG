@@ -2990,6 +2990,69 @@ document.getElementById("stepDown").addEventListener("click", ()=>{
   updateAll();
 });
 
+
+/* ---- Arrastrar el dedo por la cinta de reanimación para ajustar el peso ---- */
+function weightFromTape(frac){
+  const n = EQUIP.length;
+  const pos = Math.min(n, Math.max(0, frac * n)) - 0.5;
+  let w;
+  if(pos <= 0) w = EQUIP[0].w;
+  else if(pos >= n - 1) w = EQUIP[n-1].w;
+  else {
+    const i = Math.floor(pos), t = pos - i;
+    w = EQUIP[i].w + t * (EQUIP[i+1].w - EQUIP[i].w);
+  }
+  return Math.round(w * 2) / 2;
+}
+(function initTapeDrag(){
+  const track = document.querySelector(".tape-track");
+  let dragging = false;
+  function setFromEvent(ev){
+    const r = track.getBoundingClientRect();
+    const vertical = tapeVerticalMQ.matches;
+    const frac = vertical ? (ev.clientY - r.top) / r.height : (ev.clientX - r.left) / r.width;
+    const inp = document.getElementById("weightInput");
+    const w = weightFromTape(frac);
+    if(parseFloat(inp.value) !== w){
+      inp.value = w;
+      inp.dispatchEvent(new Event("input", {bubbles:true}));
+    }
+  }
+  track.addEventListener("pointerdown", (ev)=>{
+    dragging = true;
+    try{ track.setPointerCapture(ev.pointerId); }catch(_){}
+    setFromEvent(ev);
+  });
+  track.addEventListener("pointermove", (ev)=>{ if(dragging) setFromEvent(ev); });
+  const end = ()=>{ if(dragging){ dragging = false; scheduleScrollToPicker(); } };
+  track.addEventListener("pointerup", end);
+  track.addEventListener("pointercancel", end);
+  // El gesto horizontal sobre la cinta ajusta el peso; el vertical sigue desplazando la página.
+  const setTouch = ()=>{ track.style.touchAction = tapeVerticalMQ.matches ? "pan-x" : "pan-y"; };
+  setTouch(); tapeVerticalMQ.addEventListener("change", setTouch);
+})();
+
+/* ---- Tras fijar el peso, desplazar la vista hasta "¿Qué necesitas consultar?" ---- */
+let scrollPickerTimer = null;
+function scheduleScrollToPicker(){
+  clearTimeout(scrollPickerTimer);
+  scrollPickerTimer = setTimeout(()=>{
+    if(stage !== "picker") return;
+    const el = document.activeElement;
+    if(el && el.id === "weightInput") return;           // sigue escribiendo
+    const sec = document.getElementById("pickerSection");
+    const r = sec.getBoundingClientRect();
+    if(r.bottom > window.innerHeight - 8 || r.top > window.innerHeight * 0.6){
+      window.scrollTo({top: Math.max(0, window.scrollY + r.top - 12), behavior:"smooth"});
+    }
+  }, 900);
+}
+document.getElementById("weightSlider").addEventListener("change", scheduleScrollToPicker);
+document.getElementById("weightInput").addEventListener("change", scheduleScrollToPicker);
+document.getElementById("stepUp").addEventListener("click", scheduleScrollToPicker);
+document.getElementById("stepDown").addEventListener("click", scheduleScrollToPicker);
+document.getElementById("tapeTicks").addEventListener("click", scheduleScrollToPicker);
+
 document.querySelectorAll(".option-btn").forEach(btn=>{
   btn.addEventListener("click", ()=> btn.dataset.cat === "tep" ? goToTep() : goToChecklist(btn.dataset.cat));
 });
