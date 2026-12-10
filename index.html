@@ -892,6 +892,17 @@
     #pickerSection .option-btn .desc{ font-size:12px; }
     #pickerSection .picker-prompt{ margin-bottom:16px; }
   }
+
+  /* Móvil: categorías en cuadrícula 2×2 + TEP en barra ancha */
+  @media (max-width:799px){
+    #pickerSection .option-btns{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    #pickerSection .option-btn{ flex:none; height:auto; max-width:none; width:auto; padding:14px 8px; gap:4px; min-height:0; }
+    #pickerSection .option-btn:last-child{ grid-column:1 / -1; flex-direction:row; justify-content:center; gap:10px; padding:12px; }
+    #pickerSection .option-btn:last-child .desc{ display:none; }
+    #pickerSection .option-btn .icon{ font-size:26px; }
+    #pickerSection .option-btn .lbl{ font-size:15px; }
+    #pickerSection .option-btn .desc{ font-size:11px; line-height:1.25; }
+  }
   ::-webkit-scrollbar{ width:8px; }
   ::-webkit-scrollbar-thumb{ background:var(--line); border-radius:4px; }
 </style>
