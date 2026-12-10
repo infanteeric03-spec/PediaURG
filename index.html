@@ -1956,7 +1956,8 @@ function showSection(id){
   });
   document.getElementById("checklistFooter").classList.toggle("hidden", id !== "checklistSection");
   document.getElementById("modifyFooter").classList.toggle("hidden", id !== "resultsSection");
-  if(id === "pickerSection") alignPickerCard();
+  if(id === "pickerSection"){ alignPickerCard(); setRailDisclaimers(supportNoticeHTML()); }
+  if(id === "tepSection") setRailDisclaimers("");
 }
 
 function goToPicker(){
@@ -1984,13 +1985,13 @@ function goToResults(){
 }
 
 /* ---- checklist rendering ---- */
-function disclaimerHTML(includeStatic){
-  const staticBox = includeStatic === false ? "" : `
-    <div class="disclaimer disclaimer-static">
+function ivNoticeHTML(){
+  return `<div class="disclaimer disclaimer-static">
       <p>Toda la medicación con dosis intravenosa puede darse por vía intraósea a la misma dosis, excepto <b>glucagón y gluconato cálcico 10%</b>.</p>
     </div>`;
-  return `${staticBox}
-    <div class="disclaimer">
+}
+function supportNoticeHTML(){
+  return `<div class="disclaimer">
       <p class="disclaimer-p1">
         <b>Uso como apoyo, no como sustituto del criterio clínico.</b>
         <span class="disclaimer-toggle"><span class="toggle-more">Ver más ▾</span><span class="toggle-less">Ver menos ▴</span></span>
@@ -1999,6 +2000,18 @@ function disclaimerHTML(includeStatic){
         <p>Las dosis se calculan automáticamente a partir de las tablas del Servicio de Pediatría del HUSA (fuentes: GIDEP, SEUP, Pediamecum, Dosispedia, UCIP-HUCA). Verifica siempre la dosis, dilución y vía antes de administrar.</p>
       </div>
     </div>`;
+}
+// Aviso IV/IO solo donde se muestra medicación en pauta intravenosa.
+function drugIsIV(d){ return d.cat !== "oral" && !/—\s*(IM|IN|intranasal|nebuliz)/i.test(d.indic); }
+function resultsNeedIvNotice(){
+  if([...selection.farmaco].some(i => drugIsIV(DRUGS[Number(i)]))) return true;
+  if(selection.perfusion.size > 0) return true;
+  const pathText = [...document.querySelectorAll("#resultsContainer .pathology-block")].map(e=>e.textContent).join(" ");
+  return /\bIV\b|intraven/i.test(pathText);
+}
+function setRailDisclaimers(html){
+  const rail = document.getElementById("railDisclaimers");
+  if(rail){ rail.innerHTML = html; bindDisclaimerToggles(); }
 }
 
 function bindDisclaimerToggles(){
@@ -2154,7 +2167,9 @@ function renderChecklist(filterText){
     container.appendChild(list);
   }
 
-  container.insertAdjacentHTML("beforeend", disclaimerHTML());
+  const ivHere = activeCategory === "farmaco" || activeCategory === "perfusion";
+  if(ivHere) container.insertAdjacentHTML("beforeend", ivNoticeHTML());
+  setRailDisclaimers(ivHere ? ivNoticeHTML() : "");
   bindDisclaimerToggles();
   updateFooter();
 }
@@ -2699,7 +2714,9 @@ function renderResults(){
     });
   });
 
-  document.getElementById("resultsDisclaimer").innerHTML = disclaimerHTML();
+  const ivRes = resultsNeedIvNotice() ? ivNoticeHTML() : "";
+  document.getElementById("resultsDisclaimer").innerHTML = ivRes;
+  setRailDisclaimers(ivRes);
   bindDisclaimerToggles();
 }
 
@@ -3105,8 +3122,8 @@ document.getElementById("searchInput").addEventListener("input", (e)=> renderChe
 
 renderTape();
 updateAll();
-document.getElementById("pickerDisclaimer").innerHTML = disclaimerHTML(false);
-document.getElementById("railDisclaimers").innerHTML = disclaimerHTML();
+document.getElementById("pickerDisclaimer").innerHTML = supportNoticeHTML();
+setRailDisclaimers(supportNoticeHTML());
 bindDisclaimerToggles();
 initGlobalSearch();
 alignPickerCard();
